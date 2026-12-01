@@ -97,10 +97,15 @@ The master background is white, Light 1 `#FFFFFF`. Layouts 01 and 02 replace tha
 Every layout inherits:
 
 - The theme colors from section 2.
-- The theme fonts: headings Aptos Display, body Aptos, East Asian and Traditional Chinese (`Hant`) Microsoft JhengHei. The East Asian section below is how those names get into the saved file.
-- The gold rule, a rectangle, not a placeholder: x `0.67` in, y `6.90` in, w `11.993` in, h `0.03` in. Fill Accent 2 `#D7A85B`. No line. No text.
+- The theme fonts: headings Aptos Display, body Aptos, East Asian and Traditional Chinese (`Hant`) Microsoft JhengHei. The East Asian section below is how those names get into the saved file. Placeholder text uses that theme role. It does not name a different Latin or East Asian face.
 - Footer placeholder and slide-number placeholder. Layouts keep this position and size. Cover and Section change only the font color.
 - Master title style and body style, so placeholder text can follow the theme fonts.
+
+The master has no decorative shapes. Layouts do not inherit a gold rule.
+
+- `01 Cover` draws its own `gold_bar`. No other layout has that bar.
+- `02 Section Divider` has no gold bar and no gold rule.
+- `03 Standard Content` owns one gold horizontal rule. It is a rectangle on that layout, not a placeholder and not a master shape: x `0.67` in, y `6.90` in, w `11.993` in, h `0.03` in. Fill Accent 2 `#D7A85B`. No line. No text.
 
 Layouts do not inherit a Navy background. On the Cover and Section layouts, the footer and slide-number color is Pale Blue `#E9EEF2`. Slate `#526579` on Navy is the wrong caption color. Standard Content keeps Slate.
 
@@ -108,7 +113,6 @@ Do not color body, subtitle, or footer text with gold on the white layout. Gold 
 
 | Master object | Placeholder type | x | y | w | h | Font role | Family | Size | Color | Align | Bold | Italic | Anchor |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Gold rule | none (shape) | 0.67 | 6.90 | 11.993 | 0.03 | — | — | — | Accent 2 `#D7A85B` | — | — | — | — |
 | Footer | Footer | 0.67 | 7.05 | 10.20 | 0.32 | theme_body | Aptos | 12 pt | Dark 2 `#526579` | left | false | false | top |
 | Slide number | Slide Number | 11.15 | 7.05 | 1.513 | 0.32 | theme_body | Aptos | 12 pt | Dark 2 `#526579` | right | false | false | top |
 
@@ -118,7 +122,7 @@ Left margin `0.67` in. Right edge of the content column `12.663` in. Slide width
 
 Build only these three. Delete the other layouts. Do not delete the master thumbnail (the larger one at the top).
 
-Placeholder font means the theme heading or theme body, so Chinese uses Microsoft JhengHei once the theme part is correct. Then set the point size. Sizes are the defaults from `typography.yaml`, and they are the `size_pt` values in `layout_rules.yaml`.
+Placeholder font means the theme heading or theme body, so Chinese uses Microsoft JhengHei once the theme part is correct. Then set the point size. Sizes are the defaults from `typography.yaml`, and they are the `size_pt` values in `layout_rules.yaml`. In the saved file, a heading placeholder references the major theme font and a body placeholder references the minor theme font. Do not type Aptos, Aptos Display, or another family into the placeholder if that would replace the theme font.
 
 Title, subtitle, and body are left aligned on every layout. Footer is left aligned. Page number is right aligned. Every placeholder uses regular weight (`bold: false`), roman (`italic: false`), and top vertical alignment (`anchor: top`).
 
@@ -146,7 +150,7 @@ Do not set title, subtitle, body, footer, or page-number font color to gold.
 | --- | --- |
 | Layout name | `02 Section Divider` |
 | Background | Solid Accent 1 `#17324D`. Does not follow the master. |
-| Decorative shapes | None. `shapes` is empty. The gold rule comes from the master. |
+| Decorative shapes | None. No gold bar and no gold rule. |
 
 | Placeholder | Type | x | y | w | h | Font role | Family | Size | Color | Align | Bold | Italic | Anchor |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -162,7 +166,7 @@ Do not set title, subtitle, body, footer, or page-number font color to gold.
 | --- | --- |
 | Layout name | `03 Standard Content` |
 | Background | Follow the master background: Light 1 `#FFFFFF`. |
-| Decorative shapes | None. `shapes` is empty. The gold rule comes from the master. |
+| Decorative shape | `gold_rule` rectangle, this layout only. It is not on the master: x `0.67`, y `6.90`, w `11.993`, h `0.03`, fill Accent 2 `#D7A85B`. No line. No text. |
 
 | Placeholder | Type | x | y | w | h | Font role | Family | Size | Color | Align | Bold | Italic | Anchor |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -172,7 +176,7 @@ Do not set title, subtitle, body, footer, or page-number font color to gold.
 | Footer | Footer, inherited | 0.67 | 7.05 | 10.20 | 0.32 | theme_body | Aptos | 12 pt | Dark 2 `#526579` | left | false | false | top |
 | Page number | Slide Number, inherited | 11.15 | 7.05 | 1.513 | 0.32 | theme_body | Aptos | 12 pt | Dark 2 `#526579` | right | false | false | top |
 
-The body box ends at y `6.63` (`1.68` + `4.95`). The inherited gold rule starts at y `6.90`.
+The body box ends at y `6.63` (`1.68` + `4.95`). The gold rule on this layout starts at y `6.90`.
 
 ## 5. Create the layouts in PowerPoint for Mac
 
@@ -223,7 +227,7 @@ The Mac font dialog, when it exists, sets the heading font and the body font onl
 2. Click the large thumbnail at the top. That is the master, not a layout.
 3. Set its background to solid white `#FFFFFF` if it is not already white.
 4. Delete sample text in the master’s title and body style boxes, or leave the style boxes if PowerPoint will not delete them. Do not leave “Click to edit Master title style” as real slide copy. The style boxes teach the theme font. They are not the Cover, Section, or Content placeholders.
-5. Draw the gold rule from section 3. Use **Insert > Shape > Rectangle**. With the shape selected, set the size on the ribbon or in **Format > Size**. Fill it with Accent 2. Turn the outline off.
+5. Do not draw a gold bar or a gold rule on the master. Those shapes belong to layouts.
 6. Choose **Insert > Header and Footer** (or the **Slide Master** tab’s header command). Turn on **Footer** and **Slide number**. Apply it to the master. Turn the date off.
 7. Move and resize the footer and slide-number placeholders to the master table in section 3. Set them to the theme body font, 12 pt, Slate `#526579`. Footer is left aligned. Slide number is right aligned. Turn bold and italic off. Set the vertical alignment to top.
 8. Leave the master background white.
@@ -237,10 +241,10 @@ Use the tables in section 4. Those numbers are `layout_rules.yaml`.
 3. On each layout, select a placeholder and set its position and size from section 4. The size fields are in inches.
 4. To add a missing placeholder, use **Slide Master > Insert Placeholder**. Choose **Title**, **Subtitle**, or **Text**. **Text** is the body placeholder. Do not use a picture, chart, or table placeholder.
 5. If **Subtitle** is not in the Insert Placeholder menu, insert **Text**, then in the selection pane or the right-click menu set the placeholder type to Subtitle if PowerPoint offers it. The placeholder must be a real subtitle or body placeholder, not a normal text box drawn from **Insert > Text Box**. A normal text box does not inherit the layout.
-6. Set each placeholder’s font role, size, color, horizontal alignment, bold, italic, and vertical anchor from section 4. Pick the theme heading or theme body entry, then the point size. Turn bold and italic off. Set the vertical alignment to top.
+6. Set each placeholder’s font role, size, color, horizontal alignment, bold, italic, and vertical anchor from section 4. Pick the theme heading or theme body entry, then the point size. Do not replace that theme font with a typed family name. Turn bold and italic off. Set the vertical alignment to top.
 7. On `01 Cover` and `02 Section Divider`, set **Format Background** to solid Accent 1 `#17324D`. On `03 Standard Content`, choose the background option that follows the master.
 8. On Cover and Section, select the inherited footer and slide number and set their font color to Pale Blue `#E9EEF2`. Do not move them.
-9. On Cover only, draw the `gold_bar` from section 4. Do not add that bar to the other layouts. Section and Standard Content have no layout-only shapes.
+9. On Cover only, draw the `gold_bar` from section 4. On Standard Content only, draw the `gold_rule` from section 4. Use **Insert > Shape > Rectangle**, set the size, fill it with Accent 2, and turn the outline off. Do not put the bar on Section or Standard Content. Do not put the rule on the master, Cover, or Section.
 10. Close Slide Master view.
 
 ### Save the presentation
