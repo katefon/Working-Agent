@@ -24,17 +24,9 @@ master:
   background:
     color: "#FFFFFF"
     token: light1
-  shapes:
-    - name: gold_rule
-      kind: rectangle
-      x_in: 0.67
-      y_in: 6.90
-      width_in: 11.993
-      height_in: 0.03
-      fill: "#D7A85B"
-      token: accent2
-      line: none
-      text: none
+  # No decorative shapes. The gold bar belongs to 01 Cover.
+  # The gold rule belongs to 03 Standard Content.
+  shapes: []
   placeholders:
     - name: footer
       type: footer
@@ -265,7 +257,17 @@ layouts:
       follows_master: true
       color: "#FFFFFF"
       token: light1
-    shapes: []
+    shapes:
+      - name: gold_rule
+        kind: rectangle
+        x_in: 0.67
+        y_in: 6.90
+        width_in: 11.993
+        height_in: 0.03
+        fill: "#D7A85B"
+        token: accent2
+        line: none
+        text: none
     placeholders:
       - name: title
         type: title

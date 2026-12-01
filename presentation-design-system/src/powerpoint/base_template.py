@@ -1,25 +1,23 @@
-"""Apply layout_rules.yaml to the Mac-authored base presentation.
+"""Apply layout_rules.yaml to the base presentation.
 
-The source file is edited in a copy. Slide size stays at the value already
-stored in that file. Latin theme faces stay Aptos Display and Aptos.
+Slide size is taken from the design tokens and checked against the canvas
+inches in layout_rules.yaml. Placeholder positions stay on those inches.
+They are not scaled when the slide width changes.
 
-Theme colors in the uploaded file are the Office defaults, not the design
-tokens. This module writes the token colors into the existing theme part.
+Latin theme faces stay Aptos Display and Aptos. East Asian and Traditional
+Chinese (Hant) are Microsoft JhengHei. Placeholder runs reference those
+theme slots (+mj-lt / +mn-lt and +mj-ea / +mn-ea). They do not store a
+second concrete typeface.
 
-East Asian and Traditional Chinese (Hant) are set to Microsoft JhengHei.
-A theme font name does not by itself guarantee CJK glyphs: each placeholder
-also sets the East Asian typeface explicitly. The Hant slot still wins for
-Traditional Chinese when a run only uses the theme reference, which is why
-both the theme slot and the run are set.
-
-The gold rule from the master section of the YAML is drawn only on
-03 Standard Content. The cover keeps its own gold bar. That placement
-follows the build instruction. The YAML still lists the rule on the master.
+Each layout draws only the shapes listed on that layout. The gold bar is
+on 01 Cover. The gold rule is on 03 Standard Content. The master has no
+decorative shape, so Section Divider does not inherit one.
 """
 
 from __future__ import annotations
 
 import hashlib
+import re
 import zipfile
 from pathlib import Path
 from typing import Any
@@ -27,10 +25,6 @@ from typing import Any
 import yaml
 
 EMU_PER_INCH = 914400
-
-# Width already stored in the Mac file (sldSz cx). It is not the YAML width.
-PRESERVED_WIDTH_EMU = 12_193_588
-PRESERVED_HEIGHT_EMU = 6_858_000
 
 NS_REL = "http://schemas.openxmlformats.org/package/2006/relationships"
 REL_LAYOUT = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/slideLayout"
@@ -46,6 +40,10 @@ PH_TYPE = {
 
 ALIGN = {"left": "l", "right": "r"}
 ANCHOR = {"top": "t"}
+THEME_FONT_REFS = {
+    "theme_heading": ("+mj-lt", "+mj-ea", "+mj-cs"),
+    "theme_body": ("+mn-lt", "+mn-ea", "+mn-cs"),
+}
 
 THEME_SLOTS = (
     "dk1",
@@ -104,15 +102,39 @@ def apply_base_template(source: Path, destination: Path, config_dir: Path) -> di
     notes = _inspect_source(source)
     with zipfile.ZipFile(source) as package:
         files = {name: package.read(name) for name in package.namelist()}
+    width, height = _approved_slide_size(tokens, rules)
+    _set_slide_size(files, width, height)
     _apply_theme(files, tokens, rules)
     _apply_master_and_layouts(files, rules)
     _drop_extra_layouts(files)
     destination.parent.mkdir(parents=True, exist_ok=True)
     _write_package(destination, files)
     notes["hant_corrected_to"] = rules["theme_fonts"]["hant"]
-    notes["width_preserved_emu"] = PRESERVED_WIDTH_EMU
-    notes["yaml_width_emu"] = int(tokens["slide_size"]["width_emu"])
+    notes["width_emu"] = width
+    notes["height_emu"] = height
     return notes
+
+
+def _approved_slide_size(tokens: dict[str, Any], rules: dict[str, Any]) -> tuple[int, int]:
+    width = int(tokens["slide_size"]["width_emu"])
+    height = int(tokens["slide_size"]["height_emu"])
+    canvas = rules["canvas"]
+    if inches_to_emu(canvas["width_in"]) != width or inches_to_emu(canvas["height_in"]) != height:
+        raise ValueError("layout_rules canvas inches do not match design token EMUs")
+    return width, height
+
+
+def _set_slide_size(files: dict[str, bytes], width: int, height: int) -> None:
+    presentation = files["ppt/presentation.xml"].decode("utf-8")
+    updated, count = re.subn(
+        r"<p:sldSz\b[^>]*/>",
+        f'<p:sldSz cx="{width}" cy="{height}"/>',
+        presentation,
+        count=1,
+    )
+    if count != 1:
+        raise ValueError("presentation.xml has no single slide size")
+    files["ppt/presentation.xml"] = updated.encode("utf-8")
 
 
 def _check_rule_colors(rules: dict[str, Any], tokens: dict[str, Any]) -> None:
@@ -138,7 +160,7 @@ def _same_color(hex_value: str, token_value: str, label: str) -> None:
 
 
 def _require_style(placeholder: dict[str, Any]) -> None:
-    for key in ("bold", "italic", "anchor", "align", "font_family", "size_pt"):
+    for key in ("bold", "italic", "anchor", "align", "font_family", "font_role", "size_pt"):
         if key not in placeholder:
             raise ValueError(f"{placeholder.get('name')} is missing {key}")
     if placeholder["anchor"] not in ANCHOR:
@@ -151,11 +173,12 @@ def _inspect_source(source: Path) -> dict[str, Any]:
     with zipfile.ZipFile(source) as package:
         presentation = package.read("ppt/presentation.xml").decode("utf-8")
         theme = package.read("ppt/theme/theme1.xml").decode("utf-8")
-    if f'cx="{PRESERVED_WIDTH_EMU}"' not in presentation or f'cy="{PRESERVED_HEIGHT_EMU}"' not in presentation:
-        raise ValueError("Refusing to continue: source slide size is not the Mac file size")
+    found = re.search(r'<p:sldSz cx="(\d+)" cy="(\d+)"', presentation)
+    if found is None:
+        raise ValueError("Source presentation has no slide size")
     return {
-        "source_width_emu": PRESERVED_WIDTH_EMU,
-        "source_height_emu": PRESERVED_HEIGHT_EMU,
+        "source_width_emu": int(found.group(1)),
+        "source_height_emu": int(found.group(2)),
         "source_hant": "新細明體" if "新細明體" in theme else "absent",
         "source_ea_empty": '<a:ea typeface=""/>' in theme,
     }
@@ -196,21 +219,37 @@ def _apply_theme(files: dict[str, bytes], tokens: dict[str, Any], rules: dict[st
     font_start = theme.find("<a:fontScheme")
     font_end = theme.find("</a:fontScheme>") + len("</a:fontScheme>")
     fonts = theme[font_start:font_end]
-    east_asian = rules["theme_fonts"]["east_asian"]
-    hant = rules["theme_fonts"]["hant"]
+    fonts = _ensure_theme_fonts(fonts, rules["theme_fonts"])
+    theme = theme[:font_start] + fonts + theme[font_end:]
+    files["ppt/theme/theme1.xml"] = theme.encode("utf-8")
+
+
+def _ensure_theme_fonts(fonts: str, theme_fonts: dict[str, Any]) -> str:
+    heading = theme_fonts["heading_latin"]
+    body = theme_fonts["body_latin"]
+    east_asian = theme_fonts["east_asian"]
+    hant = theme_fonts["hant"]
+    if f'typeface="{heading}"' not in fonts or f'typeface="{body}"' not in fonts:
+        raise ValueError(f"Latin theme faces are not {heading} and {body}")
+    ready = (
+        fonts.count(f'<a:ea typeface="{east_asian}"/>') == 2
+        and fonts.count(f'<a:font script="Hant" typeface="{hant}"/>') == 2
+        and "新細明體" not in fonts
+    )
+    if ready:
+        return fonts
     ea_count = fonts.count('<a:ea typeface=""/>')
     hant_count = fonts.count('<a:font script="Hant" typeface="新細明體"/>')
     if ea_count != 2 or hant_count != 2:
-        raise ValueError(f"Expected 2 empty East Asian faces and 2 Hant faces, found {ea_count} and {hant_count}")
+        raise ValueError(
+            f"Expected 2 empty East Asian faces and 2 Hant faces, found {ea_count} and {hant_count}"
+        )
     fonts = fonts.replace('<a:ea typeface=""/>', f'<a:ea typeface="{east_asian}"/>')
     fonts = fonts.replace(
         '<a:font script="Hant" typeface="新細明體"/>',
         f'<a:font script="Hant" typeface="{hant}"/>',
     )
-    if 'typeface="Aptos Display"' not in fonts or 'typeface="Aptos"' not in fonts:
-        raise ValueError("Latin theme faces are not Aptos Display and Aptos")
-    theme = theme[:font_start] + fonts + theme[font_end:]
-    files["ppt/theme/theme1.xml"] = theme.encode("utf-8")
+    return fonts
 
 
 def _apply_master_and_layouts(files: dict[str, bytes], rules: dict[str, Any]) -> None:
@@ -228,11 +267,10 @@ def _apply_master_and_layouts(files: dict[str, bytes], rules: dict[str, Any]) ->
     layouts = rules["layouts"]
     if [item["name"] for item in layouts] != ["01 Cover", "02 Section Divider", "03 Standard Content"]:
         raise ValueError("YAML layouts are not the three approved names")
-    standard_shapes = list(layouts[2]["shapes"])
-    standard_shapes.extend(rules["master"]["shapes"])
-    shape_lists = [layouts[0]["shapes"], layouts[1]["shapes"], standard_shapes]
-    for number, (layout, shapes) in enumerate(zip(layouts, shape_lists, strict=True), start=1):
-        xml = _layout_xml(layout, shapes, rules)
+    if rules["master"]["shapes"]:
+        raise ValueError("The master does not own a decorative shape")
+    for number, layout in enumerate(layouts, start=1):
+        xml = _layout_xml(layout, layout["shapes"], rules)
         files[f"ppt/slideLayouts/slideLayout{number}.xml"] = xml.encode("utf-8")
     files["ppt/slides/slide1.xml"] = _blank_standard_slide(layouts[2], rules).encode("utf-8")
     files["ppt/slides/_rels/slide1.xml.rels"] = _slide_rels().encode("utf-8")
@@ -265,8 +303,6 @@ def _drop_extra_layouts(files: dict[str, bytes]) -> None:
             f'<Override PartName="/ppt/slideLayouts/slideLayout{number}.xml" '
             'ContentType="application/vnd.openxmlformats-officedocument.presentationml.slideLayout+xml"/>'
         )
-        if needle not in content_types:
-            raise ValueError(f"Content type for slideLayout{number} was not found")
         content_types = content_types.replace(needle, "")
     files["[Content_Types].xml"] = content_types.encode("utf-8")
 
@@ -370,13 +406,11 @@ def _placeholder_xml(placeholder: dict[str, Any], shape_id: int, rules: dict[str
     italic = "1" if placeholder["italic"] else "0"
     size = int(placeholder["size_pt"]) * 100
     color = placeholder["color"][1:].upper()
-    family = placeholder["font_family"]
-    east_asian = rules["theme_fonts"]["east_asian"]
+    faces = _theme_font_elements(placeholder, rules)
     run = (
         f'<a:defRPr sz="{size}" b="{bold}" i="{italic}">'
         f'<a:solidFill><a:srgbClr val="{color}"/></a:solidFill>'
-        f'<a:latin typeface="{family}"/>'
-        f'<a:ea typeface="{east_asian}"/>'
+        f"{faces}"
         "</a:defRPr>"
     )
     if placeholder["type"] == "slide_number":
@@ -385,8 +419,7 @@ def _placeholder_xml(placeholder: dict[str, Any], shape_id: int, rules: dict[str
             f'<a:fld id="{field_id}" type="slidenum">'
             f'<a:rPr lang="en-US" sz="{size}" b="{bold}" i="{italic}">'
             f'<a:solidFill><a:srgbClr val="{color}"/></a:solidFill>'
-            f'<a:latin typeface="{family}"/>'
-            f'<a:ea typeface="{east_asian}"/>'
+            f"{faces}"
             "</a:rPr><a:t>1</a:t></a:fld>"
         )
     else:
@@ -413,11 +446,26 @@ def _placeholder_xml(placeholder: dict[str, Any], shape_id: int, rules: dict[str
         f'<a:p><a:pPr algn="{align}"/>{text}'
         f'<a:endParaRPr lang="en-US" sz="{size}" b="{bold}" i="{italic}">'
         f'<a:solidFill><a:srgbClr val="{color}"/></a:solidFill>'
-        f'<a:latin typeface="{family}"/>'
-        f'<a:ea typeface="{east_asian}"/>'
+        f"{faces}"
         "</a:endParaRPr></a:p>"
         "</p:txBody>"
         "</p:sp>"
+    )
+
+
+def _theme_font_elements(placeholder: dict[str, Any], rules: dict[str, Any]) -> str:
+    role = placeholder["font_role"]
+    if role not in THEME_FONT_REFS:
+        raise ValueError(f"Unsupported font role {role}")
+    fonts = rules["theme_fonts"]
+    expected = fonts["heading_latin"] if role == "theme_heading" else fonts["body_latin"]
+    if placeholder["font_family"] != expected:
+        raise ValueError(f"{placeholder['name']} family {placeholder['font_family']} does not match {expected}")
+    latin, east_asian, complex_script = THEME_FONT_REFS[role]
+    return (
+        f'<a:latin typeface="{latin}"/>'
+        f'<a:ea typeface="{east_asian}"/>'
+        f'<a:cs typeface="{complex_script}"/>'
     )
 
 

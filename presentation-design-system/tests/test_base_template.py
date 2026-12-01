@@ -9,12 +9,7 @@ from xml.etree import ElementTree as ET
 import yaml
 from pptx import Presentation
 
-from powerpoint.base_template import (
-    PRESERVED_HEIGHT_EMU,
-    PRESERVED_WIDTH_EMU,
-    inches_to_emu,
-    write_preview,
-)
+from powerpoint.base_template import inches_to_emu, write_preview
 
 ROOT = Path(__file__).resolve().parents[1]
 TEMPLATE = ROOT / "templates" / "corporate-minimal.pptx"
@@ -54,14 +49,18 @@ def _xml(package: zipfile.ZipFile, name: str) -> ET.Element:
 
 
 def test_inches_round_the_two_non_integral_widths() -> None:
+    rules = _rules()
+    tokens = _tokens()
     assert inches_to_emu(11.993) == 10_966_399
     assert inches_to_emu(1.513) == 1_383_487
     assert inches_to_emu(0.67) == 612_648
-    assert inches_to_emu(7.5) == PRESERVED_HEIGHT_EMU
+    assert inches_to_emu(rules["canvas"]["width_in"]) == int(tokens["slide_size"]["width_emu"]) == 12_192_000
+    assert inches_to_emu(rules["canvas"]["height_in"]) == int(tokens["slide_size"]["height_emu"]) == 6_858_000
 
 
 def test_package_has_one_master_and_three_layouts() -> None:
     rules = _rules()
+    tokens = _tokens()
     with _package() as package:
         names = package.namelist()
         assert "[Content_Types].xml" in names
@@ -72,9 +71,10 @@ def test_package_has_one_master_and_three_layouts() -> None:
         presentation = _xml(package, "ppt/presentation.xml")
         size = presentation.find(f"{P}sldSz")
         assert size is not None
-        assert int(size.get("cx")) == PRESERVED_WIDTH_EMU
-        assert int(size.get("cy")) == PRESERVED_HEIGHT_EMU
-        assert int(size.get("cx")) != int(_tokens()["slide_size"]["width_emu"])
+        assert int(size.get("cx")) == inches_to_emu(rules["canvas"]["width_in"])
+        assert int(size.get("cy")) == inches_to_emu(rules["canvas"]["height_in"])
+        assert int(size.get("cx")) == int(tokens["slide_size"]["width_emu"]) == 12_192_000
+        assert int(size.get("cy")) == int(tokens["slide_size"]["height_emu"]) == 6_858_000
         masters = presentation.find(f"{P}sldMasterIdLst")
         assert masters is not None and len(list(masters)) == 1
         master = _xml(package, "ppt/slideMasters/slideMaster1.xml")
@@ -147,11 +147,24 @@ def test_layout_placeholders_geometry_and_type() -> None:
         cover = _xml(package, "ppt/slideLayouts/slideLayout1.xml")
         section = _xml(package, "ppt/slideLayouts/slideLayout2.xml")
         standard = _xml(package, "ppt/slideLayouts/slideLayout3.xml")
+        assert rules["master"]["shapes"] == []
+        assert [shape["name"] for shape in rules["layouts"][0]["shapes"]] == ["gold_bar"]
+        assert rules["layouts"][1]["shapes"] == []
+        assert [shape["name"] for shape in rules["layouts"][2]["shapes"]] == ["gold_rule"]
         assert _shape_names(cover) == ["gold_bar"]
         assert _shape_names(section) == []
         assert _shape_names(standard) == ["gold_rule"]
         _assert_shape(cover, rules["layouts"][0]["shapes"][0])
-        _assert_shape(standard, rules["master"]["shapes"][0])
+        _assert_shape(standard, rules["layouts"][2]["shapes"][0])
+        assert _shape_names(master) == []
+        assert package.read("ppt/slideMasters/slideMaster1.xml").decode("utf-8").count('name="gold_rule"') == 0
+        assert package.read("ppt/slideLayouts/slideLayout2.xml").decode("utf-8").count("gold_rule") == 0
+        rule_parts = [
+            name
+            for name in package.namelist()
+            if name.endswith(".xml") and b'name="gold_rule"' in package.read(name)
+        ]
+        assert rule_parts == ["ppt/slideLayouts/slideLayout3.xml"]
         for shape in cover.iter(f"{P}sp"):
             if _name(shape) == "gold_bar":
                 assert shape.find(f".//{P}ph") is None
@@ -209,13 +222,94 @@ def _assert_placeholders(root: ET.Element, expected: list[dict], rules: dict) ->
         assert run.get("b") == "0"
         assert run.get("i") == "0"
         assert item["bold"] is False and item["italic"] is False
-        assert run.find(f"{A}latin").get("typeface") == item["font_family"]
-        assert run.find(f"{A}ea").get("typeface") == rules["theme_fonts"]["east_asian"]
+        latin, east_asian, complex_script = _theme_refs(item, rules)
+        assert run.find(f"{A}latin").get("typeface") == latin
+        assert run.find(f"{A}ea").get("typeface") == east_asian
+        assert run.find(f"{A}cs").get("typeface") == complex_script
+        for node in shape.iter(f"{A}latin"):
+            assert node.get("typeface") == latin
+        for node in shape.iter(f"{A}ea"):
+            assert node.get("typeface") == east_asian
+        for node in shape.iter(f"{A}cs"):
+            assert node.get("typeface") == complex_script
         fill = run.find(f"{A}solidFill/{A}srgbClr")
         assert fill is not None and fill.get("val").upper() == item["color"][1:].upper()
         if item["type"] == "slide_number":
             field = shape.find(f".//{A}fld")
             assert field is not None and field.get("type") == "slidenum"
+
+
+def _theme_refs(item: dict, rules: dict) -> tuple[str, str, str]:
+    role = item["font_role"]
+    fonts = rules["theme_fonts"]
+    if role == "theme_heading":
+        assert item["font_family"] == fonts["heading_latin"] == "Aptos Display"
+        return "+mj-lt", "+mj-ea", "+mj-cs"
+    assert role == "theme_body"
+    assert item["font_family"] == fonts["body_latin"] == "Aptos"
+    return "+mn-lt", "+mn-ea", "+mn-cs"
+
+
+def test_relationships_and_package_parts_resolve() -> None:
+    rel_ns = "{http://schemas.openxmlformats.org/package/2006/relationships}"
+    ct_ns = "{http://schemas.openxmlformats.org/package/2006/content-types}"
+    with _package() as package:
+        names = set(package.namelist())
+        content_types = ET.fromstring(package.read("[Content_Types].xml"))
+        overrides = [node.get("PartName") for node in content_types.findall(f"{ct_ns}Override")]
+        layout_overrides = [part for part in overrides if part and "slideLayout" in part]
+        assert layout_overrides == [
+            "/ppt/slideLayouts/slideLayout1.xml",
+            "/ppt/slideLayouts/slideLayout2.xml",
+            "/ppt/slideLayouts/slideLayout3.xml",
+        ]
+        for part in overrides:
+            assert part is not None
+            assert part.lstrip("/") in names
+        for rels_name in [name for name in names if name.endswith(".rels")]:
+            root = ET.fromstring(package.read(rels_name))
+            for relationship in root.findall(f"{rel_ns}Relationship"):
+                target = relationship.get("Target")
+                assert target and not target.startswith("http")
+                resolved = _resolve_target(rels_name, target)
+                assert resolved in names, f"{rels_name} -> {target}"
+        master_rels = ET.fromstring(package.read("ppt/slideMasters/_rels/slideMaster1.xml.rels"))
+        layout_targets = [
+            relationship.get("Target")
+            for relationship in master_rels.findall(f"{rel_ns}Relationship")
+            if relationship.get("Type", "").endswith("/slideLayout")
+        ]
+        assert layout_targets == [
+            "../slideLayouts/slideLayout1.xml",
+            "../slideLayouts/slideLayout2.xml",
+            "../slideLayouts/slideLayout3.xml",
+        ]
+        theme_targets = [
+            relationship.get("Target")
+            for relationship in master_rels.findall(f"{rel_ns}Relationship")
+            if relationship.get("Type", "").endswith("/theme")
+        ]
+        assert theme_targets == ["../theme/theme1.xml"]
+        for number in (1, 2, 3):
+            layout_rels = ET.fromstring(package.read(f"ppt/slideLayouts/_rels/slideLayout{number}.xml.rels"))
+            targets = [node.get("Target") for node in layout_rels.findall(f"{rel_ns}Relationship")]
+            assert targets == ["../slideMasters/slideMaster1.xml"]
+        slide_rels = ET.fromstring(package.read("ppt/slides/_rels/slide1.xml.rels"))
+        slide_targets = [node.get("Target") for node in slide_rels.findall(f"{rel_ns}Relationship")]
+        assert slide_targets == ["../slideLayouts/slideLayout3.xml"]
+
+
+def _resolve_target(rels_name: str, target: str) -> str:
+    source_dir = Path(rels_name).parent.parent
+    parts = [part for part in source_dir.parts if part not in ("", ".")]
+    for piece in target.split("/"):
+        if piece in ("", "."):
+            continue
+        if piece == "..":
+            parts.pop()
+        else:
+            parts.append(piece)
+    return "/".join(parts)
 
 
 def _assert_background(root: ET.Element, hex_color: str) -> None:
