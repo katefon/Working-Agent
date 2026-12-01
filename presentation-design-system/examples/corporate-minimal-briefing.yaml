@@ -1,0 +1,33 @@
+# Sample deck for the Corporate Minimal theme.
+# Layout names are the three layouts in templates/corporate-minimal.pptx.
+
+metadata:
+  title: "季度簡報 Quarterly briefing"
+  theme: corporate-minimal
+
+slides:
+  - layout: "01 Cover"
+    title: "季度簡報"
+    subtitle: "Quarterly briefing"
+    body: "A sample cover with Traditional Chinese and English."
+    footer: "Working Agent"
+  - layout: "02 Section Divider"
+    title: "本季重點"
+    subtitle: "This quarter"
+    body: "三個標準內容頁跟在這個分隔頁之後。"
+    footer: "Working Agent"
+  - layout: "03 Standard Content"
+    title: "客戶進展"
+    subtitle: "Client progress"
+    body: "北部客戶完成第一階段。"
+    footer: "Working Agent"
+  - layout: "03 Standard Content"
+    title: "Delivery"
+    subtitle: "What shipped"
+    body: "The writer fills the native title, subtitle, body, and footer placeholders."
+    footer: "Working Agent"
+  - layout: "03 Standard Content"
+    title: "下一步"
+    subtitle: "Next"
+    body: "Open the generated deck in PowerPoint and edit the text."
+    footer: "Working Agent"
