@@ -13,6 +13,7 @@ from powerpoint.base_template import (
     PRESERVED_HEIGHT_EMU,
     PRESERVED_WIDTH_EMU,
     inches_to_emu,
+    write_preview,
 )
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -161,7 +162,7 @@ def test_layout_placeholders_geometry_and_type() -> None:
                 assert shape.find(f".//{P}ph") is not None
 
 
-def test_python_pptx_reads_three_layout_names() -> None:
+def test_python_pptx_reads_three_layout_names(tmp_path: Path) -> None:
     presentation = Presentation(str(TEMPLATE))
     assert len(presentation.slide_masters) == 1
     assert [layout.name for layout in presentation.slide_layouts] == [
@@ -169,8 +170,8 @@ def test_python_pptx_reads_three_layout_names() -> None:
         "02 Section Divider",
         "03 Standard Content",
     ]
-    preview = ROOT / "previews" / "layout-preview.pptx"
-    assert preview.is_file()
+    preview = tmp_path / "layout-preview.pptx"
+    write_preview(TEMPLATE, preview)
     preview_deck = Presentation(str(preview))
     assert len(preview_deck.slides) == 3
     assert [slide.slide_layout.name for slide in preview_deck.slides] == [
