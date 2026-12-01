@@ -208,6 +208,7 @@ Working-Agent/
   README.md
   docs/
     architecture.md
+    base-template-spec.md            # how to build the Phase 2 pptx on a Mac
   .github/workflows/
     test.yml                         # pytest for Phase 1
   presentation-design-system/
@@ -220,6 +221,7 @@ Working-Agent/
       design_tokens.yaml
       typography.yaml
       system_config.yaml
+      layout_rules.yaml              # geometry source of truth for the three layouts
     src/
       core/                          # project-relative paths
       design_system/                 # loader, validator, font report
@@ -234,8 +236,7 @@ Working-Agent/
 
 Added in later phases, not now:
 
-- `templates/corporate-minimal.pptx` (Phase 2)
-- `config/layout_rules.yaml` (Phase 2 spec, before any renderer)
+- `templates/corporate-minimal.pptx` (Phase 2). Geometry is already in `config/layout_rules.yaml`. Build steps are in `docs/base-template-spec.md`.
 - `src/powerpoint/`, `src/layouts/`, `src/components/` (Phase 3–4)
 - `src/agents/` with the five roles and `NoModel` (Phase 5)
 - `src/qa/` structural deck checks (Phase 6)
@@ -256,7 +257,7 @@ python-pptx will use a master that is already in the base file. It will not crea
 - the twelve theme colors in section 1
 - major Latin font Aptos Display, minor Latin font Aptos
 - East Asian theme font Microsoft JhengHei, including the Traditional Chinese (`Hant`) script slot
-- one slide master and the named layouts
+- one slide master and the three layouts named in `config/layout_rules.yaml` (`01 Cover`, `02 Section Divider`, `03 Standard Content`)
 - no dependence on a POTX content type
 
 XML tests for that file come with the file (Phase 2), not in Phase 1. v1 does not claim POTX. python-pptx 1.0.2 rejects the template content type on open and does not write it on save. Renaming a `.pptx` to `.potx` does not change the content type.

@@ -1,0 +1,300 @@
+# Source of truth for the base template geometry.
+# The future writer and QA agent read this file.
+# docs/base-template-spec.md must match these values.
+# Inches are the authoring unit. 6.90 and 6.9 are the same length.
+
+identity:
+  name: "Corporate Minimal — Navy & Gold"
+  master_name: "Corporate Minimal"
+  template: templates/corporate-minimal.pptx
+
+canvas:
+  width_in: 13.3333333333
+  height_in: 7.5
+  margin_left_in: 0.67
+  content_right_in: 12.663
+
+theme_fonts:
+  heading_latin: "Aptos Display"
+  body_latin: "Aptos"
+  east_asian: "Microsoft JhengHei"
+  hant: "Microsoft JhengHei"
+
+master:
+  background:
+    color: "#FFFFFF"
+    token: light1
+  shapes:
+    - name: gold_rule
+      kind: rectangle
+      x_in: 0.67
+      y_in: 6.90
+      width_in: 11.993
+      height_in: 0.03
+      fill: "#D7A85B"
+      token: accent2
+      line: none
+      text: none
+  placeholders:
+    - name: footer
+      type: footer
+      powerpoint_type: Footer
+      x_in: 0.67
+      y_in: 7.05
+      width_in: 10.20
+      height_in: 0.32
+      font_role: theme_body
+      font_family: Aptos
+      size_pt: 12
+      color: "#526579"
+      color_token: dark2
+      align: left
+    - name: page_number
+      type: slide_number
+      powerpoint_type: Slide Number
+      x_in: 11.15
+      y_in: 7.05
+      width_in: 1.513
+      height_in: 0.32
+      font_role: theme_body
+      font_family: Aptos
+      size_pt: 12
+      color: "#526579"
+      color_token: dark2
+      align: right
+
+layouts:
+  - name: "01 Cover"
+    background:
+      follows_master: false
+      color: "#17324D"
+      token: accent1
+    shapes:
+      - name: gold_bar
+        kind: rectangle
+        x_in: 0.67
+        y_in: 1.85
+        width_in: 1.40
+        height_in: 0.045
+        fill: "#D7A85B"
+        token: accent2
+        line: none
+        text: none
+    placeholders:
+      - name: title
+        type: title
+        powerpoint_type: Title
+        x_in: 0.67
+        y_in: 2.10
+        width_in: 11.993
+        height_in: 1.30
+        font_role: theme_heading
+        font_family: Aptos Display
+        size_pt: 36
+        color: "#FFFFFF"
+        color_token: light1
+        align: left
+      - name: subtitle
+        type: subtitle
+        powerpoint_type: Subtitle
+        x_in: 0.67
+        y_in: 3.55
+        width_in: 10.00
+        height_in: 0.60
+        font_role: theme_body
+        font_family: Aptos
+        size_pt: 18
+        color: "#E9EEF2"
+        color_token: accent6
+        align: left
+      - name: body
+        type: body
+        powerpoint_type: "Text (body)"
+        x_in: 0.67
+        y_in: 4.30
+        width_in: 10.00
+        height_in: 1.40
+        font_role: theme_body
+        font_family: Aptos
+        size_pt: 18
+        color: "#FFFFFF"
+        color_token: light1
+        align: left
+      - name: footer
+        type: footer
+        powerpoint_type: Footer
+        inherited: true
+        x_in: 0.67
+        y_in: 7.05
+        width_in: 10.20
+        height_in: 0.32
+        font_role: theme_body
+        font_family: Aptos
+        size_pt: 12
+        color: "#E9EEF2"
+        color_token: accent6
+        align: left
+      - name: page_number
+        type: slide_number
+        powerpoint_type: Slide Number
+        inherited: true
+        x_in: 11.15
+        y_in: 7.05
+        width_in: 1.513
+        height_in: 0.32
+        font_role: theme_body
+        font_family: Aptos
+        size_pt: 12
+        color: "#E9EEF2"
+        color_token: accent6
+        align: right
+
+  - name: "02 Section Divider"
+    background:
+      follows_master: false
+      color: "#17324D"
+      token: accent1
+    shapes: []
+    placeholders:
+      - name: title
+        type: title
+        powerpoint_type: Title
+        x_in: 0.67
+        y_in: 2.45
+        width_in: 11.993
+        height_in: 1.15
+        font_role: theme_heading
+        font_family: Aptos Display
+        size_pt: 32
+        color: "#FFFFFF"
+        color_token: light1
+        align: left
+      - name: subtitle
+        type: subtitle
+        powerpoint_type: Subtitle
+        x_in: 0.67
+        y_in: 3.75
+        width_in: 10.00
+        height_in: 0.55
+        font_role: theme_body
+        font_family: Aptos
+        size_pt: 18
+        color: "#E9EEF2"
+        color_token: accent6
+        align: left
+      - name: body
+        type: body
+        powerpoint_type: "Text (body)"
+        x_in: 0.67
+        y_in: 4.45
+        width_in: 10.00
+        height_in: 1.20
+        font_role: theme_body
+        font_family: Aptos
+        size_pt: 18
+        color: "#FFFFFF"
+        color_token: light1
+        align: left
+      - name: footer
+        type: footer
+        powerpoint_type: Footer
+        inherited: true
+        x_in: 0.67
+        y_in: 7.05
+        width_in: 10.20
+        height_in: 0.32
+        font_role: theme_body
+        font_family: Aptos
+        size_pt: 12
+        color: "#E9EEF2"
+        color_token: accent6
+        align: left
+      - name: page_number
+        type: slide_number
+        powerpoint_type: Slide Number
+        inherited: true
+        x_in: 11.15
+        y_in: 7.05
+        width_in: 1.513
+        height_in: 0.32
+        font_role: theme_body
+        font_family: Aptos
+        size_pt: 12
+        color: "#E9EEF2"
+        color_token: accent6
+        align: right
+
+  - name: "03 Standard Content"
+    background:
+      follows_master: true
+      color: "#FFFFFF"
+      token: light1
+    shapes: []
+    placeholders:
+      - name: title
+        type: title
+        powerpoint_type: Title
+        x_in: 0.67
+        y_in: 0.36
+        width_in: 11.993
+        height_in: 0.70
+        font_role: theme_heading
+        font_family: Aptos Display
+        size_pt: 28
+        color: "#17324D"
+        color_token: accent1
+        align: left
+      - name: subtitle
+        type: subtitle
+        powerpoint_type: Subtitle
+        x_in: 0.67
+        y_in: 1.12
+        width_in: 11.993
+        height_in: 0.42
+        font_role: theme_body
+        font_family: Aptos
+        size_pt: 18
+        color: "#526579"
+        color_token: dark2
+        align: left
+      - name: body
+        type: body
+        powerpoint_type: "Text (body)"
+        x_in: 0.67
+        y_in: 1.68
+        width_in: 11.993
+        height_in: 4.95
+        font_role: theme_body
+        font_family: Aptos
+        size_pt: 18
+        color: "#161B22"
+        color_token: dark1
+        align: left
+      - name: footer
+        type: footer
+        powerpoint_type: Footer
+        inherited: true
+        x_in: 0.67
+        y_in: 7.05
+        width_in: 10.20
+        height_in: 0.32
+        font_role: theme_body
+        font_family: Aptos
+        size_pt: 12
+        color: "#526579"
+        color_token: dark2
+        align: left
+      - name: page_number
+        type: slide_number
+        powerpoint_type: Slide Number
+        inherited: true
+        x_in: 11.15
+        y_in: 7.05
+        width_in: 1.513
+        height_in: 0.32
+        font_role: theme_body
+        font_family: Aptos
+        size_pt: 12
+        color: "#526579"
+        color_token: dark2
+        align: right
