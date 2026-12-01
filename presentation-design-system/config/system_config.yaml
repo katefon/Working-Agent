@@ -1,0 +1,19 @@
+name: presentation-design-system
+phase: 1
+identity: "Corporate Minimal — Navy & Gold"
+
+model:
+  provider: none
+  paid_apis: false
+
+powerpoint:
+  library: python-pptx
+  # Relative path. The file itself arrives in Phase 2. v1 does not claim POTX.
+  template: templates/corporate-minimal.pptx
+  potx: false
+
+paths:
+  config: config
+  templates: templates
+  output: output
+  previews: previews
