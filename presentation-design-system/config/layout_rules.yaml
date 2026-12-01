@@ -49,6 +49,9 @@ master:
       color: "#526579"
       color_token: dark2
       align: left
+      bold: false
+      italic: false
+      anchor: top
     - name: page_number
       type: slide_number
       powerpoint_type: Slide Number
@@ -62,6 +65,9 @@ master:
       color: "#526579"
       color_token: dark2
       align: right
+      bold: false
+      italic: false
+      anchor: top
 
 layouts:
   - name: "01 Cover"
@@ -94,6 +100,9 @@ layouts:
         color: "#FFFFFF"
         color_token: light1
         align: left
+        bold: false
+        italic: false
+        anchor: top
       - name: subtitle
         type: subtitle
         powerpoint_type: Subtitle
@@ -107,6 +116,9 @@ layouts:
         color: "#E9EEF2"
         color_token: accent6
         align: left
+        bold: false
+        italic: false
+        anchor: top
       - name: body
         type: body
         powerpoint_type: "Text (body)"
@@ -120,6 +132,9 @@ layouts:
         color: "#FFFFFF"
         color_token: light1
         align: left
+        bold: false
+        italic: false
+        anchor: top
       - name: footer
         type: footer
         powerpoint_type: Footer
@@ -134,6 +149,9 @@ layouts:
         color: "#E9EEF2"
         color_token: accent6
         align: left
+        bold: false
+        italic: false
+        anchor: top
       - name: page_number
         type: slide_number
         powerpoint_type: Slide Number
@@ -148,6 +166,9 @@ layouts:
         color: "#E9EEF2"
         color_token: accent6
         align: right
+        bold: false
+        italic: false
+        anchor: top
 
   - name: "02 Section Divider"
     background:
@@ -169,6 +190,9 @@ layouts:
         color: "#FFFFFF"
         color_token: light1
         align: left
+        bold: false
+        italic: false
+        anchor: top
       - name: subtitle
         type: subtitle
         powerpoint_type: Subtitle
@@ -182,6 +206,9 @@ layouts:
         color: "#E9EEF2"
         color_token: accent6
         align: left
+        bold: false
+        italic: false
+        anchor: top
       - name: body
         type: body
         powerpoint_type: "Text (body)"
@@ -195,6 +222,9 @@ layouts:
         color: "#FFFFFF"
         color_token: light1
         align: left
+        bold: false
+        italic: false
+        anchor: top
       - name: footer
         type: footer
         powerpoint_type: Footer
@@ -209,6 +239,9 @@ layouts:
         color: "#E9EEF2"
         color_token: accent6
         align: left
+        bold: false
+        italic: false
+        anchor: top
       - name: page_number
         type: slide_number
         powerpoint_type: Slide Number
@@ -223,6 +256,9 @@ layouts:
         color: "#E9EEF2"
         color_token: accent6
         align: right
+        bold: false
+        italic: false
+        anchor: top
 
   - name: "03 Standard Content"
     background:
@@ -244,6 +280,9 @@ layouts:
         color: "#17324D"
         color_token: accent1
         align: left
+        bold: false
+        italic: false
+        anchor: top
       - name: subtitle
         type: subtitle
         powerpoint_type: Subtitle
@@ -257,6 +296,9 @@ layouts:
         color: "#526579"
         color_token: dark2
         align: left
+        bold: false
+        italic: false
+        anchor: top
       - name: body
         type: body
         powerpoint_type: "Text (body)"
@@ -270,6 +312,9 @@ layouts:
         color: "#161B22"
         color_token: dark1
         align: left
+        bold: false
+        italic: false
+        anchor: top
       - name: footer
         type: footer
         powerpoint_type: Footer
@@ -284,6 +329,9 @@ layouts:
         color: "#526579"
         color_token: dark2
         align: left
+        bold: false
+        italic: false
+        anchor: top
       - name: page_number
         type: slide_number
         powerpoint_type: Slide Number
@@ -298,3 +346,6 @@ layouts:
         color: "#526579"
         color_token: dark2
         align: right
+        bold: false
+        italic: false
+        anchor: top

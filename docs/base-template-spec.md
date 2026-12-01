@@ -106,11 +106,11 @@ Layouts do not inherit a Navy background. On the Cover and Section layouts, the 
 
 Do not color body, subtitle, or footer text with gold on the white layout. Gold is the rule and other marks, not paragraph text on white.
 
-| Master object | Placeholder type | x | y | w | h | Font role | Family | Size | Color | Align |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Gold rule | none (shape) | 0.67 | 6.90 | 11.993 | 0.03 | — | — | — | Accent 2 `#D7A85B` | — |
-| Footer | Footer | 0.67 | 7.05 | 10.20 | 0.32 | theme_body | Aptos | 12 pt | Dark 2 `#526579` | left |
-| Slide number | Slide Number | 11.15 | 7.05 | 1.513 | 0.32 | theme_body | Aptos | 12 pt | Dark 2 `#526579` | right |
+| Master object | Placeholder type | x | y | w | h | Font role | Family | Size | Color | Align | Bold | Italic | Anchor |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Gold rule | none (shape) | 0.67 | 6.90 | 11.993 | 0.03 | — | — | — | Accent 2 `#D7A85B` | — | — | — | — |
+| Footer | Footer | 0.67 | 7.05 | 10.20 | 0.32 | theme_body | Aptos | 12 pt | Dark 2 `#526579` | left | false | false | top |
+| Slide number | Slide Number | 11.15 | 7.05 | 1.513 | 0.32 | theme_body | Aptos | 12 pt | Dark 2 `#526579` | right | false | false | top |
 
 Left margin `0.67` in. Right edge of the content column `12.663` in. Slide width `13.333` in, so the right margin is `0.67` in. East Asian text in these placeholders uses the theme East Asian face, Microsoft JhengHei, not a second box.
 
@@ -120,7 +120,7 @@ Build only these three. Delete the other layouts. Do not delete the master thumb
 
 Placeholder font means the theme heading or theme body, so Chinese uses Microsoft JhengHei once the theme part is correct. Then set the point size. Sizes are the defaults from `typography.yaml`, and they are the `size_pt` values in `layout_rules.yaml`.
 
-Title, subtitle, and body are left aligned on every layout. Footer is left aligned. Page number is right aligned.
+Title, subtitle, and body are left aligned on every layout. Footer is left aligned. Page number is right aligned. Every placeholder uses regular weight (`bold: false`), roman (`italic: false`), and top vertical alignment (`anchor: top`).
 
 ### 01 Cover
 
@@ -130,13 +130,13 @@ Title, subtitle, and body are left aligned on every layout. Footer is left align
 | Background | Solid Accent 1 `#17324D`. Does not follow the master. |
 | Decorative shape | `gold_bar` rectangle, this layout only: x `0.67`, y `1.85`, w `1.40`, h `0.045`, fill Accent 2 `#D7A85B`. No line. No text. |
 
-| Placeholder | Type | x | y | w | h | Font role | Family | Size | Color | Align |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Title | Title | 0.67 | 2.10 | 11.993 | 1.30 | theme_heading | Aptos Display | 36 pt | Light 1 `#FFFFFF` | left |
-| Subtitle | Subtitle | 0.67 | 3.55 | 10.00 | 0.60 | theme_body | Aptos | 18 pt | Accent 6 `#E9EEF2` | left |
-| Body | Text (body) | 0.67 | 4.30 | 10.00 | 1.40 | theme_body | Aptos | 18 pt | Light 1 `#FFFFFF` | left |
-| Footer | Footer, inherited | 0.67 | 7.05 | 10.20 | 0.32 | theme_body | Aptos | 12 pt | Accent 6 `#E9EEF2` | left |
-| Page number | Slide Number, inherited | 11.15 | 7.05 | 1.513 | 0.32 | theme_body | Aptos | 12 pt | Accent 6 `#E9EEF2` | right |
+| Placeholder | Type | x | y | w | h | Font role | Family | Size | Color | Align | Bold | Italic | Anchor |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Title | Title | 0.67 | 2.10 | 11.993 | 1.30 | theme_heading | Aptos Display | 36 pt | Light 1 `#FFFFFF` | left | false | false | top |
+| Subtitle | Subtitle | 0.67 | 3.55 | 10.00 | 0.60 | theme_body | Aptos | 18 pt | Accent 6 `#E9EEF2` | left | false | false | top |
+| Body | Text (body) | 0.67 | 4.30 | 10.00 | 1.40 | theme_body | Aptos | 18 pt | Light 1 `#FFFFFF` | left | false | false | top |
+| Footer | Footer, inherited | 0.67 | 7.05 | 10.20 | 0.32 | theme_body | Aptos | 12 pt | Accent 6 `#E9EEF2` | left | false | false | top |
+| Page number | Slide Number, inherited | 11.15 | 7.05 | 1.513 | 0.32 | theme_body | Aptos | 12 pt | Accent 6 `#E9EEF2` | right | false | false | top |
 
 Do not set title, subtitle, body, footer, or page-number font color to gold.
 
@@ -148,13 +148,13 @@ Do not set title, subtitle, body, footer, or page-number font color to gold.
 | Background | Solid Accent 1 `#17324D`. Does not follow the master. |
 | Decorative shapes | None. `shapes` is empty. The gold rule comes from the master. |
 
-| Placeholder | Type | x | y | w | h | Font role | Family | Size | Color | Align |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Title | Title | 0.67 | 2.45 | 11.993 | 1.15 | theme_heading | Aptos Display | 32 pt | Light 1 `#FFFFFF` | left |
-| Subtitle | Subtitle | 0.67 | 3.75 | 10.00 | 0.55 | theme_body | Aptos | 18 pt | Accent 6 `#E9EEF2` | left |
-| Body | Text (body) | 0.67 | 4.45 | 10.00 | 1.20 | theme_body | Aptos | 18 pt | Light 1 `#FFFFFF` | left |
-| Footer | Footer, inherited | 0.67 | 7.05 | 10.20 | 0.32 | theme_body | Aptos | 12 pt | Accent 6 `#E9EEF2` | left |
-| Page number | Slide Number, inherited | 11.15 | 7.05 | 1.513 | 0.32 | theme_body | Aptos | 12 pt | Accent 6 `#E9EEF2` | right |
+| Placeholder | Type | x | y | w | h | Font role | Family | Size | Color | Align | Bold | Italic | Anchor |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Title | Title | 0.67 | 2.45 | 11.993 | 1.15 | theme_heading | Aptos Display | 32 pt | Light 1 `#FFFFFF` | left | false | false | top |
+| Subtitle | Subtitle | 0.67 | 3.75 | 10.00 | 0.55 | theme_body | Aptos | 18 pt | Accent 6 `#E9EEF2` | left | false | false | top |
+| Body | Text (body) | 0.67 | 4.45 | 10.00 | 1.20 | theme_body | Aptos | 18 pt | Light 1 `#FFFFFF` | left | false | false | top |
+| Footer | Footer, inherited | 0.67 | 7.05 | 10.20 | 0.32 | theme_body | Aptos | 12 pt | Accent 6 `#E9EEF2` | left | false | false | top |
+| Page number | Slide Number, inherited | 11.15 | 7.05 | 1.513 | 0.32 | theme_body | Aptos | 12 pt | Accent 6 `#E9EEF2` | right | false | false | top |
 
 ### 03 Standard Content
 
@@ -164,13 +164,13 @@ Do not set title, subtitle, body, footer, or page-number font color to gold.
 | Background | Follow the master background: Light 1 `#FFFFFF`. |
 | Decorative shapes | None. `shapes` is empty. The gold rule comes from the master. |
 
-| Placeholder | Type | x | y | w | h | Font role | Family | Size | Color | Align |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Title | Title | 0.67 | 0.36 | 11.993 | 0.70 | theme_heading | Aptos Display | 28 pt | Accent 1 `#17324D` | left |
-| Subtitle | Subtitle | 0.67 | 1.12 | 11.993 | 0.42 | theme_body | Aptos | 18 pt | Dark 2 `#526579` | left |
-| Body | Text (body) | 0.67 | 1.68 | 11.993 | 4.95 | theme_body | Aptos | 18 pt | Dark 1 `#161B22` | left |
-| Footer | Footer, inherited | 0.67 | 7.05 | 10.20 | 0.32 | theme_body | Aptos | 12 pt | Dark 2 `#526579` | left |
-| Page number | Slide Number, inherited | 11.15 | 7.05 | 1.513 | 0.32 | theme_body | Aptos | 12 pt | Dark 2 `#526579` | right |
+| Placeholder | Type | x | y | w | h | Font role | Family | Size | Color | Align | Bold | Italic | Anchor |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Title | Title | 0.67 | 0.36 | 11.993 | 0.70 | theme_heading | Aptos Display | 28 pt | Accent 1 `#17324D` | left | false | false | top |
+| Subtitle | Subtitle | 0.67 | 1.12 | 11.993 | 0.42 | theme_body | Aptos | 18 pt | Dark 2 `#526579` | left | false | false | top |
+| Body | Text (body) | 0.67 | 1.68 | 11.993 | 4.95 | theme_body | Aptos | 18 pt | Dark 1 `#161B22` | left | false | false | top |
+| Footer | Footer, inherited | 0.67 | 7.05 | 10.20 | 0.32 | theme_body | Aptos | 12 pt | Dark 2 `#526579` | left | false | false | top |
+| Page number | Slide Number, inherited | 11.15 | 7.05 | 1.513 | 0.32 | theme_body | Aptos | 12 pt | Dark 2 `#526579` | right | false | false | top |
 
 The body box ends at y `6.63` (`1.68` + `4.95`). The inherited gold rule starts at y `6.90`.
 
@@ -225,7 +225,7 @@ The Mac font dialog, when it exists, sets the heading font and the body font onl
 4. Delete sample text in the master’s title and body style boxes, or leave the style boxes if PowerPoint will not delete them. Do not leave “Click to edit Master title style” as real slide copy. The style boxes teach the theme font. They are not the Cover, Section, or Content placeholders.
 5. Draw the gold rule from section 3. Use **Insert > Shape > Rectangle**. With the shape selected, set the size on the ribbon or in **Format > Size**. Fill it with Accent 2. Turn the outline off.
 6. Choose **Insert > Header and Footer** (or the **Slide Master** tab’s header command). Turn on **Footer** and **Slide number**. Apply it to the master. Turn the date off.
-7. Move and resize the footer and slide-number placeholders to the master table in section 3. Set them to the theme body font, 12 pt, Slate `#526579`. Footer is left aligned. Slide number is right aligned.
+7. Move and resize the footer and slide-number placeholders to the master table in section 3. Set them to the theme body font, 12 pt, Slate `#526579`. Footer is left aligned. Slide number is right aligned. Turn bold and italic off. Set the vertical alignment to top.
 8. Leave the master background white.
 
 ### 5. Build the three layouts
@@ -237,7 +237,7 @@ Use the tables in section 4. Those numbers are `layout_rules.yaml`.
 3. On each layout, select a placeholder and set its position and size from section 4. The size fields are in inches.
 4. To add a missing placeholder, use **Slide Master > Insert Placeholder**. Choose **Title**, **Subtitle**, or **Text**. **Text** is the body placeholder. Do not use a picture, chart, or table placeholder.
 5. If **Subtitle** is not in the Insert Placeholder menu, insert **Text**, then in the selection pane or the right-click menu set the placeholder type to Subtitle if PowerPoint offers it. The placeholder must be a real subtitle or body placeholder, not a normal text box drawn from **Insert > Text Box**. A normal text box does not inherit the layout.
-6. Set each placeholder’s font role, size, color, and alignment from section 4. Pick the theme heading or theme body entry, then the point size.
+6. Set each placeholder’s font role, size, color, horizontal alignment, bold, italic, and vertical anchor from section 4. Pick the theme heading or theme body entry, then the point size. Turn bold and italic off. Set the vertical alignment to top.
 7. On `01 Cover` and `02 Section Divider`, set **Format Background** to solid Accent 1 `#17324D`. On `03 Standard Content`, choose the background option that follows the master.
 8. On Cover and Section, select the inherited footer and slide number and set their font color to Pale Blue `#E9EEF2`. Do not move them.
 9. On Cover only, draw the `gold_bar` from section 4. Do not add that bar to the other layouts. Section and Standard Content have no layout-only shapes.
