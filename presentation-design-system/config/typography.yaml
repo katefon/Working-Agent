@@ -1,0 +1,65 @@
+# Design fonts stay these three names even when the machine does not have them.
+# Fallbacks are for the local availability report only. They are not theme substitutes.
+
+fonts:
+  heading_en:
+    family: "Aptos Display"
+    fallbacks:
+      darwin:
+        - "Avenir Next"
+        - "Helvetica Neue"
+      win32:
+        - "Calibri Light"
+        - "Calibri"
+        - "Segoe UI"
+      linux:
+        - "Liberation Sans"
+        - "DejaVu Sans"
+  body_en:
+    family: "Aptos"
+    fallbacks:
+      darwin:
+        - "Avenir Next"
+        - "Helvetica Neue"
+      win32:
+        - "Calibri"
+        - "Segoe UI"
+      linux:
+        - "Liberation Sans"
+        - "DejaVu Sans"
+  chinese:
+    family: "Microsoft JhengHei"
+    fallbacks:
+      darwin:
+        - "PingFang TC"
+        - "PingFang HK"
+        - "Heiti TC"
+      win32:
+        - "Microsoft JhengHei UI"
+        - "PMingLiU"
+        - "MingLiU"
+      linux:
+        - "Noto Sans CJK TC"
+        - "Noto Serif CJK TC"
+
+sizes_pt:
+  cover_title:
+    min: 34
+    max: 38
+    default: 36
+  section:
+    min: 30
+    max: 34
+    default: 32
+  slide_title:
+    min: 28
+    max: 30
+    default: 28
+  body:
+    min: 17
+    max: 20
+    default: 18
+  caption:
+    min: 10
+    max: 13
+    default: 12

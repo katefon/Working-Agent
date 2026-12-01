@@ -1,71 +1,80 @@
 # Presentation Design System — architecture
 
-Status: proposal only. Phase 0 is this document. No application code, templates, or decks are in the repo yet.
+Status: stack confirmed. Phase 0 is this document. Phase 1 is the Python foundation in `presentation-design-system/`. Later phases are not built.
 
 The design identity is fixed: **Corporate Minimal — Navy & Gold**. This document does not change the colors, type, or aspect ratio.
 
-The earlier Windows-only PowerPoint COM plan (pywin32 / win32com) is dropped. Nothing from that plan was committed. `katefon/Working-Agent` on the `main` branch contained only the initial README when this revision started.
+The user confirmed the stack: **Python + python-pptx + YAML + a base `.pptx` committed to the repo**. PptxGenJS is not the writer. PowerPoint COM (`pywin32`, `win32com`) is not used.
 
-GitHub is the single source of truth. Code, tokens, layout specs, components, prompts, QA rules, docs, tests, and setup scripts all live in this repository. A file that exists only on one computer is not part of the system.
+GitHub is the single source of truth. Code, tokens, the base presentation (once Phase 2 adds it), layout specs, component specs, prompts, QA rules, docs, tests, and setup scripts live in this repository. A file that exists only on one computer is not part of the system. A clean clone, one setup, and `pytest` are enough to check Phase 1. No API key and no PowerPoint install are required for that check.
 
 ## 1. Revised architecture
 
-The system builds editable PowerPoint files (`.pptx`) on macOS and Windows. It does not control the PowerPoint application. Linux, including GitHub Actions and this cloud environment, can run the same Python tests because those tests read Office Open XML inside the file. They do not launch PowerPoint.
+The system builds editable PowerPoint files (`.pptx`) on macOS and Windows. It does not control the PowerPoint application. Linux, including GitHub Actions, runs the same Python tests because those tests read YAML and, from Phase 2, Office Open XML. They do not launch PowerPoint.
 
-Five layers, each replaceable without rewriting the others:
+Five layers:
 
-| Layer | Role | Lives in git |
-| --- | --- | --- |
-| Tokens | Colors, type sizes, spacing, and the gold-on-white rule | YAML (and JSON only if a tool needs it) |
-| Base presentation | Real theme, one slide master, and reusable layouts | One `.pptx` committed after Phase 2 |
-| Writer | Fills placeholders and adds shapes | Python, behind a small interface |
-| Agents | Optional outline and copy help | Python. A no-model implementation is the default |
-| QA | Checks the file against the tokens | Python tests over the package XML |
+| Layer | Role | Lives in git | Phase 1 |
+| --- | --- | --- | --- |
+| Tokens | Colors, type sizes, font names, fallbacks, gold-on-white rule | YAML | Yes |
+| Base presentation | Real theme, one slide master, reusable layouts | `templates/corporate-minimal.pptx` | No. Phase 2 |
+| Writer | Fills placeholders and adds shapes with python-pptx | Python, behind a small interface | No |
+| Agents | Five roles listed below. `NoModel` is the default | Python, later | Interfaces described here only |
+| QA | Structural checks in code. Visual checks by a person | Rules in git, results not committed | Token checks only |
 
 ```text
 tokens (YAML) ──validate──► design system
-                                │
-base.pptx (theme, master, layouts)
-                                │
-                                ▼
-                    writer.fill(layout, content) ──► deck.pptx
-                                │
-                    agents (optional; off by default)
-                                │
-                    QA reads deck.pptx XML against tokens
+        │                      │
+        │                      ├── font report (this OS; missing fonts are allowed)
+        │
+base.pptx (Phase 2: theme, master, layouts)
+        │
+        ▼
+writer.fill(...) ──► output/*.pptx   (gitignored)
+        │
+agents, later, NoModel by default
+        │
+QA: structural checks are automatic; visual checks need a person
 ```
 
-Rules for every later phase:
+Rules for every phase:
 
-- No `pywin32`, `win32com`, or PowerPoint COM.
-- No paid API is required. The deck path runs with no model key.
-- No hardcoded home directory, PowerPoint install path, operating system, or model vendor.
+- No `pywin32`, `win32com`, or PowerPoint COM. No PptxGenJS. No Node.
+- No paid API is required. Phase 1 never calls a model.
+- No hardcoded home directory, PowerPoint install path, or model vendor. Paths in the repo are relative to the project.
 - Secrets stay in an untracked `.env`. `.env.example` lists names only.
-- Generated decks and previews stay untracked.
-- Shapes and text in the output are Office Open XML objects a person can edit in PowerPoint. The writer does not flatten slides into pictures.
+- Generated decks (`output/`) and temp previews (`previews/`) stay untracked unless someone deliberately commits a specific file.
+- v1 does not produce a POTX and does not claim template-file behavior.
 - Gold `#D7A85B` is an accent. It is not body text on white `#FFFFFF` or light grey `#F2F4F6`.
+- The theme font names stay Aptos Display, Aptos, and Microsoft JhengHei even when this machine does not have them.
 
 ### Why the tokens are centralized
 
-The same hex values and type ranges feed the base theme, the writer, the agents, and the QA checks. A color change is one YAML edit plus a test that the base file still matches. Later code reads the tokens. It does not copy hex values into Python or JavaScript.
+The same hex values and type ranges feed the validator, the future base theme, the writer, the agents, and QA. A color change is one YAML edit plus a test. Later code reads the tokens. It does not copy hex values into Python.
 
-### Model interface
+### Future agents
 
-Agents call a small Python interface, not a vendor SDK.
+These roles are the later agent set. Phase 1 does not implement them. There is no agent package, no model client, and no network call.
 
-- `NoModel` is the default. It does not make a network call. Callers use local fixture text.
-- A later adapter may read optional environment variables (`MODEL_BASE_URL`, `MODEL_NAME`, `MODEL_API_KEY`). Empty values mean "stay on `NoModel`".
-- The core and the writer never import that adapter.
+`NoModel` is the default. It does not call a service. Content roles use local fixture text. The builder and QA roles are deterministic code when they are built. They do not need a model. An optional HTTP adapter may read `MODEL_BASE_URL`, `MODEL_NAME`, and `MODEL_API_KEY`. Empty values keep `NoModel`.
+
+| Role | Built in | What it will do |
+| --- | --- | --- |
+| Brief Analyst | Phase 5 | Read a brief and return audience, message, and constraints. |
+| Content / Storyline | Phase 5 | Turn that brief into an ordered slide outline. |
+| Design / Layout | Phase 5 | Pick a layout id from the spec. It does not draw slides. |
+| PowerPoint Builder | Phase 3 | Call python-pptx to fill the base presentation. Not an LLM by default. |
+| Presentation QA | Phase 6 | Run the structural checks below. It does not replace a visual review. |
 
 ### What "editable" means here
 
-A shape is editable when the `.pptx` stores it as DrawingML (`p:sp`, a table, or a chart), with real text, so PowerPoint can move it and change its text after the file is opened. Both libraries reviewed below do that for normal shapes.
+A shape is editable when the `.pptx` stores it as DrawingML (`p:sp`, a table, or a chart), with real text, so PowerPoint can move it and change its text. The writer, when it exists, must not flatten text into pictures.
 
-A slide master is editable when the file contains a real `ppt/slideMasters/slideMasterN.xml` part, layouts under it, and slides that point at those layouts. Changing the master in PowerPoint then changes slides that inherit from it. Section 4 records what each library actually writes.
+A slide master is editable when the file contains a real `ppt/slideMasters/slideMasterN.xml`, layouts under it, and slides that point at those layouts. python-pptx keeps a master that is already in the file. It does not create one. Phase 2 adds that file. Phase 1 has no master.
 
 ### Design identity (unchanged)
 
-Aspect ratio: 16:9. The canvas to use is PowerPoint widescreen: **13.333 in × 7.5 in** (12,192,000 × 6,858,000 EMUs). That is the size current PowerPoint uses for a 16:9 slide. A 10 in × 5.625 in slide is also 16:9, but the type sizes below were chosen for the larger canvas.
+Aspect ratio: 16:9. Canvas: **13.333 in × 7.5 in** (12,192,000 × 6,858,000 EMUs). That is current PowerPoint widescreen. A 10 in × 5.625 in slide is also 16:9, but these type sizes are for the larger canvas.
 
 Theme color slots:
 
@@ -86,7 +95,7 @@ Theme color slots:
 
 Type:
 
-| Role | Font | Size (pt) |
+| Role | Design font | Size (pt) |
 | --- | --- | --- |
 | English headings | Aptos Display | cover title 34–38, section 30–34, slide title 28–30 |
 | English body | Aptos | body 17–20, caption 10–13 |
@@ -105,168 +114,185 @@ Contrast of muted gold, using the WCAG relative-luminance formula (not a PowerPo
 
 Body text must meet 4.5:1. Gold on white does not.
 
-## 2. Recommended technology stack
+### Font availability
 
-### Trade-off first
+The design fonts stay Aptos Display, Aptos, and Microsoft JhengHei in the tokens and, in Phase 2, in the theme. The checker looks at the current machine and reports what is missing. It never treats a font as installed unless it found that family. It does not download fonts and does not commit font files.
 
-The preferred stack was Python for the core and the agents, PptxGenJS for the `.pptx`, YAML tokens, pytest, and Node only where PptxGenJS needs it. That split is reasonable when the goal is "draw shapes at x/y and download a file." It is a weak fit for this system, because the identity is a PowerPoint **theme** (those twelve color slots) plus a **master** and **layouts** that a person can edit later.
+Fallbacks are for the local report and for a person previewing on a machine that lacks the design fonts. They are not written into the theme in place of Aptos or JhengHei. A missing font does not fail Phase 1 tests or `scripts/setup_check.py`.
+
+| Design font | macOS fallbacks | Windows fallbacks |
+| --- | --- | --- |
+| Aptos Display | Avenir Next, Helvetica Neue | Calibri Light, Calibri, Segoe UI |
+| Aptos | Avenir Next, Helvetica Neue | Calibri, Segoe UI |
+| Microsoft JhengHei | PingFang TC, PingFang HK, Heiti TC | Microsoft JhengHei UI, PMingLiU, MingLiU |
+
+Linux CI has no design-font requirement. The report may mention Liberation Sans or Noto Sans CJK TC when those families are present. Those names are not the brand fonts.
+
+Detection order:
+
+1. `fc-list` when it is on `PATH` (typical on Linux, sometimes on macOS).
+2. If fontconfig returns nothing, read the OpenType family name from `.ttf`, `.otf`, and `.ttc` files in the standard font directories for that OS. Those directories come from `sys.platform`, `Path.home()`, and `WINDIR`. The project does not store a user path.
+
+`Aptos` does not count as `Aptos Display`. `Microsoft JhengHei UI` does not count as `Microsoft JhengHei`.
+
+### QA plan
+
+Two different checks. Phase 1 automates only the token and font-report checks.
+
+**Structural checks** read files. They do not need PowerPoint. They can run in GitHub Actions.
+
+| Check | When | Automated |
+| --- | --- | --- |
+| YAML colors, type ranges, gold-on-white rule | Phase 1 | Yes |
+| Font report for this OS | Phase 1 | Yes. A missing font is a report, not a failure |
+| Slide size 13.333 in × 7.5 in | Phase 2 | Yes, from `sldSz` |
+| Theme color slots match the YAML | Phase 2 | Yes, from `theme1.xml` |
+| Theme Latin and East Asian font names | Phase 2 | Yes. `a:ea` and the `Hant` script slot, not only `a:latin` |
+| Layout and placeholder relationships | Phase 2–3 | Yes, from `p:ph` and layout parts |
+| Overflow indicators | Phase 6 | Yes, as indicators only: shape extents outside the slide, or text over a character budget. This is not proof of visual overflow, because wrap depends on the installed font |
+| Gold used as body text on white | Phase 1 in tokens; Phase 6 in the deck XML | Yes |
+
+**Visual checks** need PowerPoint, or a person looking at a render. They are not automated in v1.
+
+| Check | Who |
+| --- | --- |
+| Line wrap, real overflow, and spacing | A person, after opening the deck |
+| Whether Aptos and JhengHei actually drew, or a substitute did | A person on a machine that should have the fonts |
+| Slide Master view | A person. This environment cannot open that view |
+| Contrast and gold as rendered | A person. The 4.5:1 rule is the automated stand-in |
+
+A green structural test does not mean the slide looks right. A visual pass is not a substitute for the XML tests.
+
+## 2. Technology stack (confirmed)
+
+### Trade-off that led here
+
+PptxGenJS is a fast way to place shapes and write a `.pptx`. It is a weak fit for a PowerPoint theme plus a master and layouts a person can edit later. python-pptx cannot author a master from scratch, but it can open a real `.pptx` and keep the theme, master, and layouts that PowerPoint already saved.
 
 Checked sources (1 December 2026):
 
-- [PptxGenJS 4.0.1](https://github.com/gitbrent/PptxGenJS/releases/tag/v4.0.1): `src/gen-xml.ts` (`makeXmlTheme`, `makeXmlLayout`, `makeXmlMaster`, `makeXmlContTypes`), `src/pptxgen.ts` (`defineSlideMaster`, layout table), `src/gen-objects.ts` (`createSlideMaster`, `addPlaceholdersToSlideLayouts`), `types/index.d.ts` (`ThemeProps`).
-- [python-pptx 1.0.2](https://pypi.org/project/python-pptx/1.0.2/) wheel: `pptx/api.py`, `pptx/opc/constants.py`, `pptx/text/text.py` (`Font.name`), `pptx/slide.py`, and the built-in `pptx/templates/default.pptx`.
+- [PptxGenJS 4.0.1](https://github.com/gitbrent/PptxGenJS/releases/tag/v4.0.1): `src/gen-xml.ts`, `src/pptxgen.ts`, `src/gen-objects.ts`, `types/index.d.ts`.
+- [python-pptx 1.0.2](https://pypi.org/project/python-pptx/1.0.2/) wheel: `pptx/api.py`, `pptx/opc/constants.py`, `pptx/text/text.py`, `pptx/slide.py`, and `pptx/templates/default.pptx`.
 
 | Need | PptxGenJS 4.0.1 | python-pptx 1.0.2 |
 | --- | --- | --- |
-| Runs on macOS and Windows with no PowerPoint install | Yes. Node. | Yes. Python only. |
-| Editable shapes and text | Yes. DrawingML, not pictures. `fontFace` writes the same name into Latin, East Asian, and complex-script typefaces. | Yes. `add_shape` / `add_textbox`. `Font.name` sets the Latin typeface only. |
-| 16:9 at 13.333 × 7.5 in | Not the default. Default `LAYOUT_16x9` is 10 × 5.625 in. `LAYOUT_WIDE` is 13.333 × 7.5 in (12,192,000 × 6,858,000 EMUs). `defineLayout` can set a custom size. | Not the default. The built-in file is 10 × 7.5 in, 4:3 (`sldSz` type `screen4x3`). Slide size can be set, or inherited from a file you open. |
-| Theme color slots set to Navy & Gold | No API. `makeXmlTheme` hardcodes the Office scheme (`accent1` `4472C4`, and the rest of the Office defaults). `ThemeProps` has only `headFontFace` and `bodyFontFace`. `SchemeColor.accent1` points at that Office slot. A third-party docs page mentions `theme.colorScheme`; that method is not in 4.0.1. | No API to edit the scheme. The theme part can be read. The supported path is to open a `.pptx` that already has the right scheme. |
-| Theme fonts | Latin major/minor can be set with `theme.headFontFace` and `theme.bodyFontFace`. East Asian is left empty. The Traditional Chinese script slot is hardcoded to 新細明體 (PMingLiU), not Microsoft JhengHei. | No API for the font scheme. `Font.name` does not set East Asian. A base file can already contain Aptos, Aptos Display, and JhengHei in the theme. |
-| Slide master and layouts | Writes **one** `slideMaster1.xml`. `defineSlideMaster()` stores a **slide layout** (`slideLayoutN.xml`) and the code comment calls it a master. Layout chrome (rectangles, lines, non-placeholder text) is stored on that layout. Placeholder objects are real `<p:ph>` elements. On export, empty placeholders are also copied onto the slide. The master text styles stay at the Office defaults (title 44 pt, body 32 pt). The library docs say these layouts show up in Slide Master view. This environment has no PowerPoint, so that screen was not opened. | Opens the masters and layouts already in a `.pptx`. `slides.add_slide(layout)` creates a slide that inherits that layout, with real placeholders. There is no `add_slide_master` or `add_slide_layout`. New masters are not created in code. |
-| Start from an existing corporate file | No. The package is built from scratch. | Yes. `Presentation("base.pptx")`. |
-| POTX | No. The content type written for `/ppt/presentation.xml` is `presentationml.presentation.main+xml`. There is no template content type and no `.potx` writer. | No. `PML_TEMPLATE_MAIN` exists as a constant, but `_is_pptx_package` accepts only a presentation (and a macro-enabled presentation). Opening a `.potx` raises `ValueError`. `save` does not switch the package to the template content type. |
+| Runs on macOS and Windows with no PowerPoint install | Yes. Needs Node. | Yes. Python only. |
+| Editable shapes and text | Yes. `fontFace` writes one name into Latin, East Asian, and complex-script. | Yes. `Font.name` sets the Latin typeface only. |
+| 16:9 at 13.333 × 7.5 in | Not the default. `LAYOUT_WIDE` is that size. | Not the default. The built-in file is 4:3. Size is inherited from the file you open. |
+| Theme colors set to Navy & Gold | No. `makeXmlTheme` hardcodes the Office scheme. `ThemeProps` is only two font faces. | No API. Open a `.pptx` that already has the scheme. |
+| Theme fonts, including JhengHei | Latin faces only. East Asian is empty. `Hant` is hardcoded to 新細明體. | No API. A base file can already name Aptos, Aptos Display, and JhengHei, including `a:ea`. |
+| Slide master and layouts | One generated master. `defineSlideMaster()` writes slide layouts. Master text styles stay at Office defaults. | Uses the masters and layouts already in the file. Cannot create a master or a layout. |
+| Open an existing corporate file | No. | Yes. `Presentation("base.pptx")`. |
+| POTX | No. Content type is a presentation. | No. The template content type is rejected on open and is not written on save. |
 
-PptxGenJS is the faster way to place shapes in code. python-pptx is the way to keep a real theme and real layouts that were authored once in PowerPoint. Neither library writes a POTX, and neither sets this brand's theme colors through a supported API. The brand colors get into the file either by editing theme XML ourselves, or by committing a base `.pptx` that already has them.
+### Locked choice
 
-### Recommendation
+Python is the only runtime. python-pptx is the writer, starting in Phase 3. YAML is the token source. The base file will be `presentation-design-system/templates/corporate-minimal.pptx`, committed in Phase 2, not a `.potx`.
 
-Use **Python and python-pptx** as the only runtime and the PPTX writer. Commit a **base `.pptx`** (not a `.potx`) that holds the theme, the slide master, and the layouts. YAML tokens remain the values the tests check. Do not add Node or `package.json` unless this recommendation is rejected.
+Consequences, accepted:
 
-Why this stack:
+- Someone with PowerPoint on macOS or Windows authors that base file once. This Linux environment cannot.
+- After the file is in git, other machines generate decks without PowerPoint.
+- Theme edits are edits to that file plus an XML test. There is no `set_theme_color()` API.
+- The `.pptx` is binary. YAML is the readable copy. A test must fail if they disagree.
+- `Font.name` does not set the East Asian typeface. The base theme must.
 
-- One language for tokens, writer, agents, QA, and pytest. Setup on macOS and Windows is the same `venv` and `pip` flow, with only the activate command changing.
-- The twelve theme slots, JhengHei as the East Asian theme font, and native layouts can exist in a file PowerPoint authored. python-pptx keeps those parts when it adds slides. PptxGenJS 4.0.1 cannot write the color scheme or the East Asian theme font.
-- GitHub Actions can run on Linux. No PowerPoint, no Node, no COM.
-- The writer stays behind a small Python interface, so a PptxGenJS writer can be added later without rewriting agents or tokens.
+Do not use COM, Aspose, a paid conversion API, or PptxGenJS.
 
-What this gives up:
+## 3. Repository structure
 
-- Masters and layouts are not built from YAML alone. Someone with PowerPoint on macOS or Windows authors `templates/corporate-minimal.pptx` once and commits it (Phase 2). After that commit, other machines do not need PowerPoint to generate decks.
-- Theme edits are edits to that base file, plus a test. python-pptx will not offer a `set_theme_color()` method.
-- Shape-heavy slides are more verbose than PptxGenJS.
-- The base `.pptx` is binary. Git will not show a useful color diff. The YAML file is the readable copy, and a test fails if the two disagree.
-
-What would change the choice: if the base file must not be binary, and every layout must be generated from code, use PptxGenJS `LAYOUT_WIDE` plus a **Python post-step** that rewrites `ppt/theme/theme1.xml` (color scheme, Latin faces, East Asian face, and the `Hant` script slot). Shapes that should follow the theme must use `SchemeColor`, not raw hex. That path needs Node and Python, and the master text styles would still be the Office defaults unless the post-step edits them too. It is the fallback, not the recommendation.
-
-Do not use COM, Aspose, or a paid conversion API.
-
-## 3. Proposed repository structure
-
-Create this only after the stack in section 2 is confirmed. This pull request does not add these folders.
+Phase 1 creates the foundation only. Empty packages for the writer, layouts, components, agents, and QA are not added, so those folders are not mistaken for working code.
 
 ```text
 Working-Agent/
+  README.md
   docs/
-    architecture.md              # this file
+    architecture.md
   .github/workflows/
-    test.yml                     # pytest on Linux; same job is valid on macOS and Windows
+    test.yml                         # pytest for Phase 1
   presentation-design-system/
-    README.md                    # clone, setup, run, troubleshooting (macOS and Windows)
-    pyproject.toml               # Python package metadata and pytest config
-    requirements.txt             # python-pptx, pyyaml, pytest
-    .gitignore                   # .venv, .env, output/, previews/, __pycache__/, *.pyc
-    .env.example                 # optional MODEL_* names, empty values, no secrets
+    README.md                        # macOS and Windows setup
+    pyproject.toml                   # package metadata and pytest pythonpath
+    requirements.txt                 # pyyaml, pytest, python-pptx (pinned, unused until Phase 3)
+    .gitignore
+    .env.example
     config/
       design_tokens.yaml
       typography.yaml
-      layout_rules.yaml
       system_config.yaml
     src/
-      core/                      # paths, settings, no OS-specific paths
-      design_system/             # load YAML, validate colors and the gold rule
-      powerpoint/                # writer interface and the python-pptx implementation
-      layouts/                   # layout specs; filling them comes after the base file
-      components/                # reusable shapes, later
-      agents/                    # ModelClient and NoModel
-      qa/                        # XML checks against tokens
-      utils/
-    templates/
-      corporate-minimal.pptx     # Phase 2. Real theme, master, and layouts. Not a POTX.
-    library/                     # shared content fragments, later
-    output/                      # generated decks, gitignored
-    previews/                    # gitignored
-    tests/
-    docs/
-      setup_guide.md
-      design_guide.md
-      development_roadmap.md
+      core/                          # project-relative paths
+      design_system/                 # loader, validator, font report
     scripts/
-      setup_check.py             # Python version, Git, OS name. No PowerPoint check.
+      setup_check.py
+    tests/
+    templates/
+      README.md                      # where the Phase 2 pptx will go
+    output/                          # gitignored except .gitkeep
+    previews/                        # gitignored except .gitkeep
 ```
 
-`package.json` is omitted on purpose. Add it only if the confirmed writer is PptxGenJS.
+Added in later phases, not now:
 
-`setup_check.py` prints the OS from `sys.platform` and checks that `python` and `git` run. It does not look for PowerPoint, a font folder, or a model server. The README shows both activate commands:
+- `templates/corporate-minimal.pptx` (Phase 2)
+- `config/layout_rules.yaml` (Phase 2 spec, before any renderer)
+- `src/powerpoint/`, `src/layouts/`, `src/components/` (Phase 3–4)
+- `src/agents/` with the five roles and `NoModel` (Phase 5)
+- `src/qa/` structural deck checks (Phase 6)
+- `library/` for shared fragments
+
+`setup_check.py` reports the OS from `sys.platform`, checks Python and Git, loads the tokens, and prints the font report. It does not look for PowerPoint. The README shows both activate commands:
 
 - macOS and Linux: `source .venv/bin/activate`
 - Windows PowerShell: `.\.venv\Scripts\Activate.ps1`
 
-Paths in code are relative to the package or passed in. Nothing points at a user profile or at `C:\Program Files\Microsoft Office`.
-
 ## 4. Cross-platform risks and limitations
 
-### Masters and layouts
+### Masters, layouts, and the Phase 2 file
 
-python-pptx will use a master that is already in the base file. It will not create one. The base file has to be saved from PowerPoint (macOS or Windows) with:
+python-pptx will use a master that is already in the base file. It will not create one. `templates/corporate-minimal.pptx` has to be saved from PowerPoint on macOS or Windows with:
 
-- slide size 13.333 in × 7.5 in
-- the twelve theme colors above
+- slide size 13.333 in × 7.5 in (16:9)
+- the twelve theme colors in section 1
 - major Latin font Aptos Display, minor Latin font Aptos
 - East Asian theme font Microsoft JhengHei, including the Traditional Chinese (`Hant`) script slot
-- one slide master and the named layouts the YAML spec lists
+- one slide master and the named layouts
+- no dependence on a POTX content type
 
-Until that file is in git, the system has no master. PptxGenJS `defineSlideMaster()` is not a substitute: in 4.0.1 it writes layouts under a single master and leaves the Office color scheme and Office text styles in place.
+XML tests for that file come with the file (Phase 2), not in Phase 1. v1 does not claim POTX. python-pptx 1.0.2 rejects the template content type on open and does not write it on save. Renaming a `.pptx` to `.potx` does not change the content type.
 
-This environment cannot open PowerPoint, so "it shows correctly in Slide Master view" is not claimed for either library. The claim we can check in CI is the XML: part names, `sldSz`, `clrScheme` values, font typefaces, and `p:ph` links from slides to layouts.
+This environment cannot open PowerPoint, so Slide Master view is not claimed. CI can check part names, `sldSz`, `clrScheme`, font typefaces, and placeholder links once the file exists.
 
-### Fonts (Aptos, Aptos Display, Microsoft JhengHei)
+### Fonts
 
-These are Microsoft fonts. Do not commit the font files. Licensing aside, a font that is only installed on one computer breaks the "repo is the source of truth" rule, and it still would not install itself on the next machine.
+Aptos, Aptos Display, and Microsoft JhengHei are Microsoft fonts. Do not commit the font files.
 
-The `.pptx` stores the font **name**. PowerPoint uses the font when that machine has it.
+The `.pptx` stores the font name. PowerPoint uses it when that machine has it.
 
-- Aptos and Aptos Display ship with Microsoft 365. A Mac or Windows PC without Microsoft 365 usually does not have them. PowerPoint then substitutes another Latin face, often Calibri. The text remains editable.
-- Microsoft JhengHei ships with Windows and with Microsoft 365 for Mac. A Mac without Office will substitute a different Traditional Chinese face. The theme's `Hant` slot must name JhengHei so Office does not keep the library default 新細明體.
+- Aptos and Aptos Display ship with Microsoft 365. A Mac or Windows PC without Microsoft 365 often does not have them. PowerPoint then substitutes another Latin face. The text stays editable.
+- Microsoft JhengHei ships with Windows and with Microsoft 365 for Mac. A Mac without Office substitutes another Traditional Chinese face. The theme's `Hant` slot must name JhengHei so Office does not keep the library default 新細明體.
 
-`Font.name` in python-pptx sets only the Latin typeface. Chinese text inherits the theme East Asian font only when the run does not override it. The Phase 2 test should read `a:ea` and the `Hant` script entry from the theme, not only `a:latin`.
-
-### POTX
-
-A `.potx` is a presentation package whose main part content type is `application/vnd.openxmlformats-officedocument.presentationml.template.main+xml`. Renaming a `.pptx` to `.potx` does not change that content type.
-
-Verified gaps:
-
-- PptxGenJS 4.0.1 writes the presentation content type only.
-- python-pptx 1.0.2 refuses to open the template content type and does not save it.
-
-The project will ship a `.pptx` base file. That file can contain a master and layouts and zero content slides. PowerPoint can still use it as a starting deck. Calling it a POTX, or claiming native template behavior, waits until a later experiment changes the content type and a person opens the result in PowerPoint on macOS and on Windows. Phase 7 is that experiment. It is not part of the recommendation.
+The Phase 1 checker reports the gap. It does not change the design font names.
 
 ### Other limits
 
-- LibreOffice and Keynote can open `.pptx` files and sometimes rewrite masters. They are not the QA target.
-- Charts and pictures are editable as objects, but a picture of text is not editable text. The writer must not bake text into images.
-- CI on Linux proves the XML. It does not prove pixel-perfect rendering. A human spot-check on macOS and Windows happens after Phase 2, when the base file exists.
-- No local model is assumed. `NoModel` is enough to build and test decks.
+- LibreOffice and Keynote can rewrite masters. They are not the QA target.
+- A green token test does not prove a slide looks right.
+- No local model is assumed. Phase 1 does not call one.
 
 ## 5. Implementation phases
 
-Phase 0 is done when this document is merged. Phases 1–7 are not started. **Phase 1 starts only after you confirm the stack in section 2** (or explicitly choose the PptxGenJS-plus-theme-patch fallback).
+Phase 0 is this document. Phase 1 is the foundation. Phases 2–7 are not started.
 
 | Phase | What it is | Done when |
 | --- | --- | --- |
-| 0 | Inspect the repo and publish this architecture. No scaffold, no decks, no COM. | This pull request. |
-| 1 | Foundation only, after confirmation. Python package, YAML tokens for the identity above, loader, validator (required colors, gold-on-white rule), pytest, GitHub Actions, README, `.gitignore`, `.env.example`, `setup_check.py`. | `pytest` passes on a clean clone on macOS and Windows with no API key and no PowerPoint. |
-| 2 | Author `templates/corporate-minimal.pptx` in PowerPoint on macOS or Windows. Commit it. Tests unzip it and assert slide size, theme hex values, Latin and East Asian fonts, and layout names. | The base file is in git and the XML tests pass on Linux CI. |
-| 3 | Writer fills those layouts with editable placeholders and shapes. Output goes to an ignored `output/` directory. | A sample `.pptx` opens in PowerPoint on macOS and Windows and the text can be edited. |
-| 4 | Components (cards, rules, footers) as shape recipes on top of the writer. | Each component is a real shape, covered by an XML test. |
-| 5 | Agents behind `ModelClient`, with `NoModel` as the default and an optional HTTP adapter. | The sample deck still builds when no key is set. |
-| 6 | QA rules: contrast, type-size ranges, gold-not-body, theme slots match the YAML. | Failing fixtures fail the tests; the real tokens pass. |
-| 7 | Optional POTX content-type experiment, and a PptxGenJS writer only if section 2's fallback was chosen. | Not scheduled. No POTX claim until PowerPoint on both operating systems has opened the file. |
+| 0 | Architecture. No COM, no PptxGenJS. | This document. |
+| 1 | Python package, YAML tokens, loader, validator, font report, pytest, GitHub Actions, README, `.gitignore`, `.env.example`, `setup_check.py`. | `pytest` passes on a clean clone with no API key and no PowerPoint. Missing design fonts are reported and do not fail the run. |
+| 2 | Author `templates/corporate-minimal.pptx` in PowerPoint. Commit it. XML tests for size, theme colors, theme fonts, East Asian font, master, and layouts. | The file is in git and the XML tests pass on Linux CI. Still not a POTX. |
+| 3 | PowerPoint Builder fills those layouts with editable placeholders and shapes. Decks go to `output/` and are not committed. | A person can edit the text in PowerPoint on macOS and Windows. |
+| 4 | Components (cards, rules, footers) as shape recipes. | Each component is real DrawingML, covered by an XML test. |
+| 5 | Brief Analyst, Content/Storyline, and Design/Layout, with `NoModel` as the default. | A sample deck still builds when no key is set. |
+| 6 | Presentation QA: structural checks, including overflow indicators. Visual review stays manual. | Failing fixtures fail. The real tokens pass. |
+| 7 | Out of v1. A POTX experiment only after a person opens the file in PowerPoint on macOS and on Windows. | Not scheduled. No POTX claim before that. |
 
-Before Phase 1, the confirmation needed is:
-
-1. Accept Python + python-pptx + a committed base `.pptx`, or choose the PptxGenJS fallback.
-2. Name who will build the base file in PowerPoint during Phase 2. This Linux environment cannot do that step.
-
-Until that confirmation, do not scaffold `presentation-design-system/`, do not add dependencies, and do not generate decks.
+Phase 2 still needs a person with PowerPoint. Phase 1 does not.

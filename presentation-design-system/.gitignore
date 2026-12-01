@@ -1,0 +1,15 @@
+.venv/
+venv/
+.env
+__pycache__/
+*.pyc
+.pytest_cache/
+.mypy_cache/
+
+# Generated decks and temp previews stay untracked.
+# The Phase 2 base presentation is committed from the templates folder.
+# Do not add an ignore rule for that folder.
+output/*
+!output/.gitkeep
+previews/*
+!previews/.gitkeep

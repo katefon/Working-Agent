@@ -1,0 +1,74 @@
+# Corporate Minimal — Navy & Gold
+# Single source of truth for color. Later phases read this file.
+
+identity:
+  name: "Corporate Minimal — Navy & Gold"
+  aspect_ratio: "16:9"
+
+slide_size:
+  width_in: 13.3333333333
+  height_in: 7.5
+  width_emu: 12192000
+  height_emu: 6858000
+
+theme_colors:
+  dark1: "#161B22"
+  light1: "#FFFFFF"
+  dark2: "#526579"
+  light2: "#F2F4F6"
+  accent1: "#17324D"
+  accent2: "#D7A85B"
+  accent3: "#7890A4"
+  accent4: "#66717D"
+  accent5: "#D9DEE3"
+  accent6: "#E9EEF2"
+  hyperlink: "#245B8F"
+  followed_hyperlink: "#6B4E7D"
+
+tokens:
+  border_grey: "#D9DEE3"
+  slate: "#526579"
+  steel_blue: "#7890A4"
+  grey: "#66717D"
+  pale_blue: "#E9EEF2"
+  near_black: "#161B22"
+  navy: "#17324D"
+  muted_gold: "#D7A85B"
+  light_grey: "#F2F4F6"
+
+# Body text is near-black on white. Gold is an accent on navy, never body text on white.
+text_roles:
+  body:
+    foreground: near_black
+    background: light1
+  heading:
+    foreground: navy
+    background: light1
+  caption:
+    foreground: slate
+    background: light1
+  hyperlink:
+    foreground: hyperlink
+    background: light1
+  accent_on_navy:
+    foreground: muted_gold
+    background: navy
+
+rules:
+  minimum_body_contrast: 4.5
+  body_roles:
+    - body
+    - body_text
+  gold_not_body_on_white:
+    foreground: muted_gold
+    forbidden_roles:
+      - body
+      - body_text
+    forbidden_backgrounds:
+      - "#FFFFFF"
+      - light1
+      - light_grey
+      - "#F2F4F6"
+    reason: >
+      Muted gold fails WCAG body-text contrast on white and on light grey.
+      Use it for marks and for text on navy, not for paragraphs on a light background.

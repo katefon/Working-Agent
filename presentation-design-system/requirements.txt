@@ -1,0 +1,4 @@
+pyyaml>=6.0
+pytest>=8.0
+# Approved writer for Phase 3. Phase 1 does not import it and does not build decks.
+python-pptx>=1.0.2
